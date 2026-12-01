@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Resumen } from "@/lib/cajas";
+import PagoMercadoPago from "./PagoMercadoPago";
 
 type Orden = "excel" | "faltan";
 
@@ -103,6 +104,8 @@ export default function Dashboard({ inicial }: { inicial: Resumen }) {
           <b>{completos}</b> de {datos.grupos.length} grupos completos ⭐️
         </p>
       </section>
+
+      <PagoMercadoPago />
 
       <div className="barra-acciones">
         <h2>
