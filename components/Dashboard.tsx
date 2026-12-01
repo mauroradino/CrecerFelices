@@ -178,7 +178,7 @@ export default function Dashboard({ inicial }: { inicial: Resumen }) {
       <footer className="pie">
         <p className="script">¡Gracias por sumar!</p>
         <p className="nota">
-          {guardando ? "Guardando…" : "Cada cambio se guarda en data/cajas.json"}
+          {guardando ? "Guardando…" : "Cada cambio se guarda automáticamente"}
         </p>
       </footer>
       </div>

@@ -1,54 +1,14 @@
 {
   "grupos": [
-    {
-      "grupo": "Gotitas de Miel",
-      "familias": 16,
-      "conseguidas": 0
-    },
-    {
-      "grupo": "Mi Angelito",
-      "familias": 10,
-      "conseguidas": 0
-    },
-    {
-      "grupo": "Picardías",
-      "familias": 21,
-      "conseguidas": 0
-    },
-    {
-      "grupo": "Mi Solcito",
-      "familias": 18,
-      "conseguidas": 0
-    },
-    {
-      "grupo": "Renacer",
-      "familias": 13,
-      "conseguidas": 0
-    },
-    {
-      "grupo": "Multicolores (tarde)",
-      "familias": 20,
-      "conseguidas": 0
-    },
-    {
-      "grupo": "Mundo Explorador",
-      "familias": 21,
-      "conseguidas": 0
-    },
-    {
-      "grupo": "Multicolores (mañana)",
-      "familias": 19,
-      "conseguidas": 0
-    },
-    {
-      "grupo": "Peques Favorita",
-      "familias": 30,
-      "conseguidas": 0
-    },
-    {
-      "grupo": "Rinconcito",
-      "familias": 55,
-      "conseguidas": 0
-    }
+    { "grupo": "Gotitas de Miel", "familias": 16, "conseguidas": 0 },
+    { "grupo": "Mi Angelito", "familias": 10, "conseguidas": 0 },
+    { "grupo": "Picardías", "familias": 21, "conseguidas": 0 },
+    { "grupo": "Mi Solcito", "familias": 18, "conseguidas": 0 },
+    { "grupo": "Renacer", "familias": 13, "conseguidas": 0 },
+    { "grupo": "Multicolores (tarde)", "familias": 20, "conseguidas": 0 },
+    { "grupo": "Mundo Explorador", "familias": 21, "conseguidas": 0 },
+    { "grupo": "Multicolores (mañana)", "familias": 19, "conseguidas": 0 },
+    { "grupo": "Peques Favorita", "familias": 30, "conseguidas": 0 },
+    { "grupo": "Rinconcito", "familias": 55, "conseguidas": 0 }
   ]
 }

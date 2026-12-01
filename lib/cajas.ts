@@ -45,10 +45,47 @@ const INICIAL: Guardado = {
 };
 
 // ---------------------------------------------------------------------------
-// Lectura / escritura del archivo
+// Dónde se guardan las cajas conseguidas
+//
+//  - En tu computadora: en el archivo data/cajas.json.
+//  - Publicada en Vercel (el disco es de solo lectura): en una base Redis
+//    (Upstash). Se activa sola cuando están las variables de entorno que
+//    Vercel agrega al conectar la base. data/cajas.json queda como la lista
+//    de grupos y familias.
 // ---------------------------------------------------------------------------
 
-async function escribir(datos: Guardado) {
+const REDIS_KEY = "cajas-navidenas:conseguidas";
+
+function redisConfig() {
+  const url = process.env.UPSTASH_REDIS_REST_URL ?? process.env.KV_REST_API_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN ?? process.env.KV_REST_API_TOKEN;
+  return url && token ? { url, token } : null;
+}
+
+async function redis(comando: (string | number)[]): Promise<unknown> {
+  const cfg = redisConfig();
+  if (!cfg) throw new Error("Redis no está configurado.");
+  const res = await fetch(cfg.url, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
+    body: JSON.stringify(comando),
+    cache: "no-store",
+  });
+  const json = (await res.json().catch(() => ({}))) as { result?: unknown; error?: string };
+  if (!res.ok || json.error) {
+    throw new Error(`No se pudo usar la base de datos: ${json.error ?? res.status}`);
+  }
+  return json.result;
+}
+
+const SIN_BASE_EN_VERCEL =
+  "Para que los cambios se guarden en Vercel falta conectar una base de datos. En tu proyecto de Vercel: Storage → Create Database → Upstash Redis → Connect Project, y después volvé a desplegar.";
+
+// ---------------------------------------------------------------------------
+// Archivo data/cajas.json
+// ---------------------------------------------------------------------------
+
+async function escribirArchivo(datos: Guardado) {
   await fs.mkdir(path.dirname(ARCHIVO), { recursive: true });
   const texto = JSON.stringify(datos, null, 2) + "\n";
   const tmp = `${ARCHIVO}.tmp`;
@@ -68,7 +105,8 @@ async function leerArchivo(): Promise<Guardado> {
     texto = await fs.readFile(ARCHIVO, "utf-8");
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") {
-      await escribir(INICIAL);
+      // Si el disco no se puede escribir (Vercel), se usan los grupos iniciales en memoria
+      await escribirArchivo(INICIAL).catch(() => {});
       return INICIAL;
     }
     throw e;
@@ -124,20 +162,50 @@ export function armarResumen(datos: Guardado): Resumen {
 // API pública
 // ---------------------------------------------------------------------------
 
-export async function leerCajas(): Promise<Resumen> {
-  return armarResumen(await leerArchivo());
+/** Lee los grupos y, si hay base Redis, pisa «conseguidas» con lo guardado ahí. */
+async function leerDatos(): Promise<Guardado> {
+  const datos = await leerArchivo();
+  if (!redisConfig()) return datos;
+
+  const plano = (await redis(["HGETALL", REDIS_KEY])) as string[] | null;
+  const guardadas = new Map<string, number>();
+  for (let i = 0; plano && i + 1 < plano.length; i += 2) {
+    guardadas.set(plano[i], entero(plano[i + 1]));
+  }
+  return {
+    grupos: datos.grupos.map((g) => ({
+      ...g,
+      conseguidas: guardadas.get(g.grupo) ?? g.conseguidas,
+    })),
+  };
 }
 
-// Las escrituras se hacen de a una, para que dos clics seguidos no se pisen
+export async function leerCajas(): Promise<Resumen> {
+  return armarResumen(await leerDatos());
+}
+
+// En el archivo local las escrituras se hacen de a una, para que dos clics seguidos no se pisen
 let cola: Promise<unknown> = Promise.resolve();
 
 /** Guarda las cajas conseguidas de un grupo y devuelve el resumen actualizado. */
 export function guardarConseguidas(id: number, conseguidas: number): Promise<Resumen> {
   const tarea = cola.then(async () => {
+    const valor = entero(conseguidas);
+
+    if (redisConfig()) {
+      const { grupos } = await leerArchivo();
+      if (!grupos[id]) throw new Error("Ese grupo no existe.");
+      await redis(["HSET", REDIS_KEY, grupos[id].grupo, valor]);
+      return leerCajas();
+    }
+
+    // Publicada en Vercel pero sin base de datos conectada: el disco no se puede escribir
+    if (process.env.VERCEL) throw new Error(SIN_BASE_EN_VERCEL);
+
     const datos = await leerArchivo();
     if (!datos.grupos[id]) throw new Error("Ese grupo no existe.");
-    datos.grupos[id].conseguidas = entero(conseguidas);
-    await escribir(datos);
+    datos.grupos[id].conseguidas = valor;
+    await escribirArchivo(datos);
     return armarResumen(datos);
   });
   cola = tarea.catch(() => {});
